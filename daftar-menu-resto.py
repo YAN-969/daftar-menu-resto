@@ -1,16 +1,7 @@
 from tkinter import *
-from tkinter import messagebox
+from tkinter import messagebox, scrolledtext, ttk
 
-
-class Daftar_Menu:
-    def __init__(self, nama, harga, jumlah, diskon, ppn, total):
-        self.nama = nama
-        self.harga = harga
-        self.jumlah = jumlah
-        self.diskon = diskon
-        self.ppn = ppn
-        self.total = total
-
+# --- DATA MENU ---
 menu_dict = {
     "FY": ("Fuyonghai", 45000), "CC": ("Capcai", 30000),
     "KW": ("Kwetiau", 50000), "BM": ("Bakmie", 22500),
@@ -27,73 +18,124 @@ menu_dict = {
     "WN": ("Wine", 500000)
 }
 
+total_harga = 0
 
 def tambah_pesanan():
-    kode = entry_kode.get().upper()
-    try:
-        jumlah = int(entry_jumlah.get())
-    except ValueError:
-        messagebox.showerror("Error", "Jumlah harus berupa angka!")
+    global total_harga
+    kode = entry_kode.get().upper().strip()
+    jumlah_str = entry_jumlah.get().strip()
+
+    if not kode or not jumlah_str:
+        messagebox.showwarning("Input Kosong", "Isi kode menu dan jumlah!")
         return
 
-    if kode in menu_dict:
-        nama, harga = menu_dict[kode]
-        
-        total_harga = harga * jumlah
+    if kode not in menu_dict:
+        messagebox.showerror("Error", "Kode menu tidak ditemukan!")
+        return
 
-        if total_harga >= 1000000: diskon = 0.3
-        elif total_harga >= 700000: diskon = 0.2
-        elif total_harga >= 500000: diskon = 0.1
-        elif total_harga >= 100000: diskon = 0.05
-        else: diskon = 0
+    try:
+        jumlah = int(jumlah_str)
+    except:
+        messagebox.showerror("Error", "Jumlah harus angka!")
+        return
 
-        subtotal = total_harga - (total_harga * diskon)
-        ppn = subtotal * 0.1
-        total_bayar = subtotal + ppn
+    nama, harga = menu_dict[kode]
+    subtotal = harga * jumlah
+    total_harga += subtotal
 
-        hasil = f"Nama: {nama}\n"
-        hasil += f"Harga: Rp{harga:,}\n"
-        hasil += f"Jumlah: {jumlah}\n"
-        hasil += f"Diskon: {diskon*100}%\n"
-        hasil += f"PPN: Rp{ppn:,}\n"
-        hasil += f"Total: Rp{total_bayar:,}\n"
-        hasil += "-"*30 + "\n"
-        
-        text_output.insert(END, hasil)
-        
-        entry_kode.delete(0, END)
-        entry_jumlah.delete(0, END)
-    else:
-        messagebox.showwarning("Peringatan", "Kode Menu tidak ditemukan!")
+    txt_struk.insert(END, f"{nama} x{jumlah} = Rp{subtotal:,}\n")
+    lbl_total.config(text=f"TOTAL : Rp{total_harga:,}")
 
-layar = Tk()
-layar.title("Kasir Chinese Food")
-layar.geometry("1000x1080")
-layar.config(background="#0c0a46")
+    entry_kode.delete(0, END)
+    entry_jumlah.delete(0, END)
 
-Label(layar, text="=== FORM PESANAN ===", bg="#0c0a46", fg="gold", font=("Times New Roman", 20, "bold")).pack(pady=10)
 
-Label(layar, text="Kode Menu (Contoh: FY, CC, WN):", bg="#0c0a46", fg="white", font=("Times New Roman", 14, "bold"), justify="center").pack()
-entry_kode = Text(layar, height=1, width=25)
-entry_kode = Entry(layar, justify="center")
-entry_kode.pack(pady=20)
+# --- WINDOW ---
+root = Tk()
+root.title("Kasir Digital - Chinese Food")
+root.geometry("900x550")
+root.configure(bg="#420303")
 
-Label(layar, text="Jumlah Beli:", bg="#0c0a46", fg="white", font=("Times New Roman", 14, "bold"), justify="center").pack()
-entry_jumlah = Text(layar, height=1, width=20)
-entry_jumlah = Entry(layar, justify="center")
-entry_jumlah.pack(pady=20)
 
-Button(
-    layar,
-    text="TAMBAH PESANAN",
-    bg="gold",
-    command=tambah_pesanan,
-    justify="center",
-    font=("Times New Roman", 15, "bold")                                                                                
-).pack(pady=20)
+# --- HEADER ---
+from PIL import Image, ImageTk
 
-Label(layar, text="Struk Belanja:", bg="#0c0a46", fg="white", font=("Times New Roman", 14, "bold")).pack()
-text_output = Text(layar, height=20, width=90)
-text_output.pack(pady=10)
+header = Frame(root, bg="#420303")
+header.pack(pady=10)
 
-layar.mainloop()
+img = Image.open("Dragon.png")
+img = img.resize((180, 120))
+logo = ImageTk.PhotoImage(img)
+
+Label(header, image=logo, bg="#420303").pack()
+header.logo = logo
+Label(header, text="RESTAURANT GOLDEN LYN",
+      bg="#420303", fg="gold", font=("Arial", 22, "bold")).pack()
+
+main_frame = Frame(root, bg="#420303")
+main_frame.pack(fill=BOTH, expand=True, padx=10)
+
+
+# --- KIRI ---
+left = Frame(main_frame, bg="#8B0000", padx=10, pady=10)
+left.pack(side=LEFT, fill=BOTH, expand=True)
+
+Label(left, text="KODE MENU", bg="#8B0000", fg="white").pack(anchor=W)
+entry_kode = Entry(left)
+entry_kode.pack(fill=X, pady=5)
+
+Label(left, text="JUMLAH BELI", bg="#8B0000", fg="white").pack(anchor=W)
+entry_jumlah = Entry(left)
+entry_jumlah.pack(fill=X, pady=5)
+
+Button(left, text="TAMBAH PESANAN", bg="orange",
+       command=tambah_pesanan).pack(fill=X, pady=10)
+
+Label(left, text="STRUK PEMBAYARAN", bg="#8B0000", fg="white").pack(anchor=W)
+
+txt_struk = scrolledtext.ScrolledText(left, height=15)
+txt_struk.pack(fill=BOTH, expand=True)
+
+lbl_total = Label(left, text="TOTAL : Rp0", bg="#8B0000",
+                  fg="yellow", font=("Arial", 12, "bold"))
+lbl_total.pack(pady=5)
+
+
+# --- KANAN ---
+right = Frame(main_frame, bg="#8B0000", padx=10, pady=10)
+right.pack(side=RIGHT, fill=BOTH, expand=True)
+
+Label(right, text="DAFTAR MENU ALA CHEF LYNERRA",
+      bg="#8B0000", fg="white", font=("Arial", 12, "bold")).pack()
+
+style = ttk.Style()
+style.theme_use("clam")
+style.configure("Treeview", background="#FFF8DC", fieldbackground="#FFF8DC", foreground="black", font=("Arial", 10))
+style.configure("Treeview.Heading", background="#FFD700", foreground="#8B0000", font=("Arial", 10, "bold"))
+
+tree_frame = Frame(right, bg="#8B0000")
+tree_frame.pack(fill=BOTH, expand=True)
+
+tree = ttk.Treeview(tree_frame, columns=("Kode", "Nama Menu", "Harga"), show="headings", height=20)
+tree.heading("Kode", text="KODE")
+tree.heading("Nama Menu", text="NAMA MENU")
+tree.heading("Harga", text="HARGA (Rp)")
+
+tree.column("Kode", width=60, anchor=CENTER)
+tree.column("Nama Menu", width=180, anchor=W)
+tree.column("Harga", width=100, anchor=E)
+
+# Masukkan data menu ke dalam tabel
+for k, v in menu_dict.items():
+    tree.insert("", END, values=(k, v[0], f"{v[1]:,}"))
+
+# Scrollbar untuk tabel menu
+scrollbar_menu = ttk.Scrollbar(tree_frame, orient=VERTICAL, command=tree.yview)
+tree.configure(yscroll=scrollbar_menu.set)
+tree.pack(side=LEFT, fill=BOTH, expand=True)
+scrollbar_menu.pack(side=RIGHT, fill=Y)
+
+# Footer
+Label(root, text= "Kualitas Rasa Adalah Prioritas Kami", bg="#8B0000", fg="#FFD700", font=("Arial", 9)).pack(side=BOTTOM, pady=10)
+
+root.mainloop()
